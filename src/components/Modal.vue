@@ -1,11 +1,14 @@
 <template>
   <div
+    ref="wrapper"
     class="pinpoint-modal-wrapper"
     @click="emit('close')"
-    @key.esc.stop="emit('close')"
   >
     <div
       class="pinpoint-modal-container"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="ariaLabel"
       @click.stop
     >
       <div class="pinpoint-modal-panel">
@@ -15,30 +18,76 @@
   </div>
 </template>
 
-<script setup>
-import { onMounted, onUnmounted } from 'vue'
+<script setup lang="ts">
+import { onMounted, onUnmounted, nextTick, ref } from 'vue'
 
-const emit = defineEmits(['close'])
+type Props = {
+  ariaLabel?: string
+}
 
-const handleKeys = (e) => {
+withDefaults(defineProps<Props>(), { ariaLabel: 'Figure' })
+
+const emit = defineEmits<{ close: [] }>()
+
+const wrapper = ref<HTMLElement | null>(null)
+let previouslyFocused: HTMLElement | null = null
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
+
+function getFocusable(): HTMLElement[] {
+  return Array.from(wrapper.value?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])
+}
+
+function handleKeys(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     e.stopPropagation()
     emit('close')
+    return
+  }
+
+  if (e.key !== 'Tab') return
+
+  const focusable = getFocusable()
+
+  if (!focusable.length) {
+    e.preventDefault()
+    return
+  }
+
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  const active = document.activeElement
+
+  if (e.shiftKey && (active === first || !wrapper.value?.contains(active))) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault()
+    first.focus()
   }
 }
 
 onMounted(() => {
+  previouslyFocused = document.activeElement as HTMLElement | null
   document.addEventListener('keydown', handleKeys)
-  document.body.classList.add('overflow-hidden')
+  document.body.classList.add('pinpoint-overflow-hidden')
+
+  nextTick(() => getFocusable()[0]?.focus())
 })
 
 onUnmounted(() => {
   document.removeEventListener('keydown', handleKeys)
-  document.body.classList.remove('overflow-hidden')
+  document.body.classList.remove('pinpoint-overflow-hidden')
+  previouslyFocused?.focus?.()
 })
 </script>
 
 <style>
+body.pinpoint-overflow-hidden {
+  overflow: hidden;
+}
+
 .pinpoint-modal-wrapper {
   display: flex;
   flex-direction: column;

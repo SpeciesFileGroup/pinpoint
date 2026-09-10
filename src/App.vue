@@ -1,28 +1,32 @@
 <template>
   <VuePinpoint
-    v-bind="config"
+    v-if="config"
+    :lead-id="config.leadId"
+    :base-url="config.baseUrl"
+    :project-token="config.projectToken"
     @loading="() => (isLoading = true)"
     @end="() => (isLoading = false)"
     @error="() => (isLoading = false)"
-  />
+  >
+    <template #loading>
+      <div class="demo-loading">
+        <h1>Loading...</h1>
+      </div>
+    </template>
+  </VuePinpoint>
   <DemoPanelAPI
-    @set="(data) => (config = { ...data })"
+    @set="(data: DemoConfig) => (config = { ...data })"
     :disabled="isLoading"
   />
-  <div
-    class="demo-loading"
-    v-if="isLoading"
-  >
-    <h1>Loading...</h1>
-  </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import VuePinpoint from './components/VuePinpoint.vue'
-import DemoPanelAPI from './components/Demo/DemoPanelAPI.vue'
+import DemoPanelAPI, { type DemoConfig } from './components/Demo/DemoPanelAPI.vue'
 
-const config = ref({})
+const config = ref<DemoConfig | null>(null)
+// The overlay comes from the #loading slot; the events only drive the panel.
 const isLoading = ref(false)
 </script>
 

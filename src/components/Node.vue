@@ -6,26 +6,36 @@
           v-if="node.children.length"
           class="pinpoint-button-go"
           type="button"
-          @click="() => (store.state.currentNode = node)"
+          @click="store.setCurrentNode(node.id)"
         >
-          Go
+          <PinpointSlot
+            name="button-go-label"
+            :node="node"
+            >Go</PinpointSlot
+          >
         </button>
 
-        <p class="pinpoint-node-text">{{ node.text }}</p>
+        <p class="pinpoint-node-text">
+          <LeadText :node="node" />
+        </p>
         <p
-          v-if="isNaN(node.targetLabel)"
+          v-if="isDisplayableLabel(node.targetLabel)"
           class="pinpoint-node-target"
         >
-          <slot
+          <PinpointSlot
             name="target"
             :label="node.targetLabel"
             :id="node.targetId"
+            :node="node"
           >
             {{ node.targetLabel }}
-          </slot>
+          </PinpointSlot>
         </p>
 
-        <FigureList :figures="node.figures" />
+        <FigureList
+          :figures="node.figures"
+          :node="node"
+        />
       </div>
       <div
         v-if="node.children.length"
@@ -35,16 +45,18 @@
           <button
             class="pinpoint-node-next-button"
             type="button"
-            @click="
-              store.setCurrentNode(store.state.nodes[node.children[0]].parentId)
-            "
+            @click="store.setCurrentNode(node.id)"
           >
-            <slot name="button-next-label"> Next </slot>
+            <PinpointSlot
+              name="button-next-label"
+              :node="node"
+              >Next</PinpointSlot
+            >
           </button>
         </div>
         <VTree
-          v-for="child in node.children.map((id) => store.state.nodes[id])"
-          :couplet-number="node.coupletNumber"
+          v-for="child in children"
+          :key="child.id"
           :node="child"
         />
       </div>
@@ -53,18 +65,28 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Node } from '@/types'
-import { inject } from 'vue'
+import { useStore } from '@/composables'
+import { isDisplayableLabel } from '@/utils'
 import VTree from './Tree.vue'
+import LeadText from './LeadText.vue'
+import PinpointSlot from './PinpointSlot'
 import FigureList from './Figure/FigureList.vue'
 
 type Props = {
   node: Node
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
-const store = inject('store')
+const store = useStore()
+
+const children = computed(() =>
+  props.node.children
+    .map((id) => store.state.nodes[id])
+    .filter((node): node is Node => Boolean(node))
+)
 </script>
 
 <style>

@@ -44,18 +44,22 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts">
+export type DemoConfig = {
+  leadId: number | string
+  baseUrl: string
+  projectToken: string
+}
+</script>
+
+<script setup lang="ts">
 import { ref } from 'vue'
 
-const emit = defineEmits(['set'])
-const props = defineProps({
-  disabled: {
-    type: Boolean,
-    default: false
-  }
-})
+const emit = defineEmits<{ set: [config: DemoConfig] }>()
 
-const config = ref({
+withDefaults(defineProps<{ disabled?: boolean }>(), { disabled: false })
+
+const config = ref<DemoConfig>({
   leadId: 103,
   baseUrl: 'http://localhost:3000/api/v1',
   projectToken: '3oerVKf82_196cIECvHYNg'

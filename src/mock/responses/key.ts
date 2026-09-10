@@ -21,13 +21,13 @@ type Lead = {
   parent_id: number | null
   position: number | null
   target_label: null | string
-  target_id?: number
+  target_id?: number | null
   target_type: TargetType
   figures?: Figure[]
 }
 
 type Figure = {
-  caption: null
+  caption: string | null
   figure_label: string
   position: number
   thumb: string
@@ -51,17 +51,24 @@ type Metadata = {
   key_version: string
   title: string
   origin_citation: null
-  attribution: null
+  attribution: Record<string, any> | null
   taxonomic_scope: string
 }
 
 export const keyResponse: Response = {
   metadata: {
     server: 'Mock Server',
-    key_version: 'v1.0',
+    key_version: '0.0.1',
     title: 'Large Test Data',
     origin_citation: null,
-    attribution: null,
+    attribution: {
+      copyright_year: null,
+      license: null,
+      creator: [{ agent_type: 'person', name: 'Pocco, Martina E.' }],
+      editor: [],
+      owner: [],
+      copyright_holder: []
+    },
     taxonomic_scope: 'Extended Mock Taxonomic Scope for Testing'
   },
   data: {
@@ -69,89 +76,47 @@ export const keyResponse: Response = {
       '1': {
         children: [2, 3],
         parent_id: null,
-        position: 1,
-        couplet_number: '1.1',
+        position: null,
+        couplet_number: '1',
         depth: 1
       },
       '2': {
         children: [4, 5],
         parent_id: 1,
-        position: 2,
-        couplet_number: '1.2',
-        depth: 2
-      },
-      '3': {
-        children: [6, 7],
-        parent_id: 1,
-        position: 3,
-        couplet_number: '1.3',
+        position: 1,
+        couplet_number: '2',
         depth: 2
       },
       '4': {
         children: [8, 9],
         parent_id: 2,
-        position: 4,
-        couplet_number: '1.2.1',
+        position: 1,
+        couplet_number: '3',
         depth: 3
-      },
-      '5': {
-        children: [],
-        parent_id: 2,
-        position: 5,
-        couplet_number: '1.2.2',
-        depth: 3
-      },
-      '6': {
-        children: [],
-        parent_id: 3,
-        position: 6,
-        couplet_number: '1.3.1',
-        depth: 3
-      },
-      '7': {
-        children: [],
-        parent_id: 3,
-        position: 7,
-        couplet_number: '1.3.2',
-        depth: 3
-      },
-      '8': {
-        children: [],
-        parent_id: 4,
-        position: 8,
-        couplet_number: '1.2.1.1',
-        depth: 4
       },
       '9': {
         children: [10, 11],
         parent_id: 4,
-        position: 9,
-        couplet_number: '1.2.1.2',
+        position: 2,
+        couplet_number: '4',
         depth: 4
       },
-      '10': {
-        children: [],
-        parent_id: 9,
-        position: 10,
-        couplet_number: '1.2.1.2.1',
-        depth: 5
-      },
-      '11': {
-        children: [],
-        parent_id: 9,
-        position: 11,
-        couplet_number: '1.2.1.2.2',
-        depth: 5
+      '3': {
+        children: [6, 7],
+        parent_id: 1,
+        position: 2,
+        couplet_number: '5',
+        depth: 2
       }
     },
     leads: {
       '1': {
         text: 'Root lead text for testing.',
         parent_id: null,
-        position: 1,
-        target_label: 'Root Target Label',
-        target_id: 1001,
-        target_type: TargetType.APIV1Otus,
+        position: null,
+        target_label: '1',
+        target_id: null,
+        target_type: TargetType.Internal,
         figures: [
           {
             caption: null,
@@ -167,44 +132,44 @@ export const keyResponse: Response = {
       '2': {
         text: 'Intermediate lead text.',
         parent_id: 1,
-        position: 2,
-        target_label: 'Intermediate Target Label',
-        target_id: 1002,
+        position: 1,
+        target_label: '2',
+        target_id: null,
         target_type: TargetType.Internal,
         figures: []
       },
       '3': {
         text: 'Another intermediate lead text.',
         parent_id: 1,
-        position: 3,
-        target_label: 'Alt Intermediate Target',
-        target_id: 1003,
-        target_type: TargetType.APIV1Otus,
+        position: 2,
+        target_label: '5',
+        target_id: null,
+        target_type: TargetType.Internal,
         figures: []
       },
       '4': {
         text: 'Child lead text for detailed testing.',
         parent_id: 2,
-        position: 4,
-        target_label: 'Child Target Label',
-        target_id: 1004,
+        position: 1,
+        target_label: '3',
+        target_id: null,
         target_type: TargetType.Internal,
         figures: [
           {
-            caption: null,
+            caption: 'A child figure',
             figure_label: 'Child Fig',
             position: 1,
             thumb: 'https://example.com/child_thumb.jpg',
             medium: 'https://example.com/child_medium.jpg',
             content_type: ContentType.ImagePNG,
-            original_png: 'https://example.com/child_original.png'
+            original_png: '/api/v1/images/1122945/scale_to_box/0/0/999/563'
           }
         ]
       },
       '5': {
         text: 'Leaf node lead text.',
         parent_id: 2,
-        position: 5,
+        position: 2,
         target_label: 'Leaf Target',
         target_id: 1005,
         target_type: TargetType.APIV1Otus
@@ -212,15 +177,15 @@ export const keyResponse: Response = {
       '6': {
         text: 'Another leaf text.',
         parent_id: 3,
-        position: 6,
+        position: 1,
         target_label: 'Leaf Target B',
         target_id: 1006,
-        target_type: TargetType.Internal
+        target_type: TargetType.APIV1Otus
       },
       '7': {
         text: 'Additional leaf text for testing.',
         parent_id: 3,
-        position: 7,
+        position: 2,
         target_label: null,
         target_id: 1007,
         target_type: TargetType.APIV1Otus
@@ -228,31 +193,31 @@ export const keyResponse: Response = {
       '8': {
         text: 'Deep child lead text.',
         parent_id: 4,
-        position: 8,
+        position: 1,
         target_label: 'Deep Child Target',
         target_id: 1008,
-        target_type: TargetType.Internal
+        target_type: TargetType.APIV1Otus
       },
       '9': {
         text: 'Nested child lead text.',
         parent_id: 4,
-        position: 9,
-        target_label: 'Nested Target',
-        target_id: 1009,
-        target_type: TargetType.APIV1Otus
+        position: 2,
+        target_label: '4',
+        target_id: null,
+        target_type: TargetType.Internal
       },
       '10': {
         text: 'Deeper nested lead text.',
         parent_id: 9,
-        position: 10,
+        position: 1,
         target_label: 'Deeper Nested Target',
         target_id: 1010,
-        target_type: TargetType.Internal
+        target_type: TargetType.APIV1Otus
       },
       '11': {
         text: 'Deepest leaf lead text.',
         parent_id: 9,
-        position: 11,
+        position: 2,
         target_label: 'Deepest Leaf',
         target_id: 1011,
         target_type: TargetType.APIV1Otus

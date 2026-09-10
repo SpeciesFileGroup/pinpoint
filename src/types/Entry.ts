@@ -1,7 +1,7 @@
 export type Entry = {
-  children: Number[]
-  parentId: Number | null
-  position: Number
+  children: number[]
+  parentId: number | null
+  position: number | null
   coupletNumber: string
-  depth: Number
+  depth: number
 }

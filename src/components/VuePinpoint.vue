@@ -1,6 +1,15 @@
 <template>
   <div class="pinpoint-app">
     <div
+      v-if="isLoading && slots.loading"
+      class="pinpoint-loading"
+    >
+      <slot
+        name="loading"
+        :lead-id="leadId"
+      />
+    </div>
+    <div
       class="pinpoint-key-title"
       v-if="store.state.metadata"
     >
@@ -13,70 +22,135 @@
       </slot>
     </div>
     <PreviousCouplets
-      v-if="currentNode?.parentId"
+      v-if="currentNode && currentNode.parentId !== null"
       :node="currentNode"
     />
-    <Couplet v-if="currentNode">
-      <template #target="{ id, label }">
-        <slot
-          name="target"
-          :label="label"
-          :id="id"
-        />
-      </template>
-      <template #button-up-label>
-        <slot name="button-up-label" />
-      </template>
-      <template #button-next-label>
-        <slot name="button-next-label" />
-      </template>
-    </Couplet>
-    <div v-if="error">{{ error.message }}</div>
+    <Couplet v-if="currentNode" />
+    <div
+      v-if="error"
+      class="pinpoint-error"
+    >
+      <slot
+        name="error"
+        :error="error"
+      >
+        {{ error.message }}
+      </slot>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, provide, watch } from 'vue'
+import { computed, provide, reactive, ref, useSlots, watch } from 'vue'
+import type { Figure, KeyFetcher, Metadata, Node } from '@/types'
 import { useKeyStore } from '@/store/key'
+import { OptionsKey, SlotsKey, StoreKey } from '@/keys'
 import Couplet from './Couplet.vue'
 import PreviousCouplets from './PreviousCouplets.vue'
 import { EventNames } from '@/constants'
 
 type Props = {
-  leadId: Number
-  projectToken: String
+  leadId: number | string
   baseUrl: string
+  projectToken: string
+  fetcher?: KeyFetcher
+  allowHtml?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  fetcher: undefined,
+  allowHtml: true
+})
+
+defineSlots<{
+  title?: (props: { title: string | null; metadata: Metadata }) => any
+  loading?: (props: { leadId: number }) => any
+  error?: (props: { error: Error }) => any
+  text?: (props: { text: string; node: Node }) => any
+  target?: (props: {
+    label: string | null
+    id: number | null
+    node: Node
+  }) => any
+  figures?: (props: {
+    figures: Figure[]
+    node: Node | null
+    open: (index: number) => void
+  }) => any
+  figure?: (props: {
+    figure: Figure
+    index: number
+    figures: Figure[]
+    node: Node | null
+    open: () => void
+  }) => any
+  'figure-viewer'?: (props: {
+    figure: Figure
+    figures: Figure[]
+    index: number
+    node: Node | null
+    close: () => void
+    next: () => void
+    previous: () => void
+  }) => any
+  'figure-next-label'?: () => any
+  'figure-previous-label'?: () => any
+  'button-up-label'?: (props: { node: Node }) => any
+  'button-go-label'?: (props: { node: Node }) => any
+  'button-next-label'?: (props: { node: Node }) => any
+  'couplet-title'?: (props: { node: Node; coupletNumber: string }) => any
+  'previous-couplets-title'?: () => any
+}>()
+
 const emit = defineEmits(Object.values(EventNames))
 
+const slots = useSlots()
 const store = useKeyStore(props)
 const currentNode = computed(() => store.state.currentNode)
-const error = ref(null)
+const error = ref<Error | null>(null)
+const isLoading = ref(false)
+const leadId = computed(() => Number(props.leadId))
 
-provide('store', store)
+provide(StoreKey, store)
+provide(SlotsKey, slots)
+provide(OptionsKey, reactive({ allowHtml: computed(() => props.allowHtml) }))
 
 watch(
-  [() => props.leadId, () => props.projectToken, () => props.baseUrl],
+  [
+    () => props.leadId,
+    () => props.projectToken,
+    () => props.baseUrl,
+    () => props.fetcher
+  ],
   () => {
     store.reset()
     store.setConfig(props)
     error.value = null
+    isLoading.value = false
 
-    if (props.leadId && props.baseUrl && props.projectToken && props.baseUrl) {
-      emit(EventNames.Start)
-      emit(EventNames.Loading)
-      store
-        .loadKey(props.leadId)
-        .then((response) => {
-          emit(EventNames.End, response)
-        })
-        .catch((response) => {
-          emit(EventNames.Error, response)
-          error.value = response
-        })
-    }
+    if (!leadId.value || !props.baseUrl || !props.projectToken) return
+
+    isLoading.value = true
+    emit(EventNames.Start)
+    emit(EventNames.Loading)
+
+    const requested = leadId.value
+
+    store
+      .loadKey(requested)
+      .then((response) => {
+        emit(EventNames.End, response)
+      })
+      .catch((response) => {
+        emit(EventNames.Error, response)
+        error.value = response
+      })
+      .finally(() => {
+        // A newer load may have started while this one was in flight.
+        if (requested === leadId.value) {
+          isLoading.value = false
+        }
+      })
   },
   {
     immediate: true
@@ -84,6 +158,8 @@ watch(
 )
 
 defineExpose({
-  getState: () => store.state
+  getState: () => store.state,
+  setCurrentNode: store.setCurrentNode,
+  isLoading: computed(() => isLoading.value)
 })
 </script>

@@ -1,5 +1,6 @@
 export * from './Entry'
 export * from './Figure'
+export * from './KeyResponse'
 export * from './Lead'
 export * from './Metadata'
 export * from './Node'

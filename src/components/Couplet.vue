@@ -1,34 +1,53 @@
 <template>
-  <div class="pinpoint-couplet">
+  <div
+    v-if="currentNode"
+    class="pinpoint-couplet"
+  >
     <div class="pinpoint-couplet-container">
       <button
-        v-if="store.state.currentNode.parentId"
+        v-if="currentNode.parentId !== null"
         class="pinpoint-button-up"
         type="button"
-        @click="
-          () =>
-            (store.state.currentNode = store.state.nodes[currentNode.parentId])
-        "
+        @click="store.setCurrentNode(currentNode.parentId)"
       >
-        <slot name="button-up-label">Up</slot>
+        <PinpointSlot
+          name="button-up-label"
+          :node="currentNode"
+          >Up</PinpointSlot
+        >
       </button>
       <div class="pinpoint-couplet-node">
-        <h1 v-if="currentNode.parentId">
-          Couplet {{ currentNode.coupletNumber }}
+        <h1 v-if="currentNode.parentId !== null">
+          <PinpointSlot
+            name="couplet-title"
+            :node="currentNode"
+            :coupletNumber="currentNode.coupletNumber"
+          >
+            Couplet {{ currentNode.coupletNumber }}
+          </PinpointSlot>
         </h1>
 
         <p
-          v-if="isNaN(currentNode.targetLabel) && !currentNode.parentId"
+          v-if="
+            isDisplayableLabel(currentNode.targetLabel) &&
+            currentNode.parentId === null
+          "
           class="pinpoint-node-target"
         >
-          <slot
+          <PinpointSlot
             name="target"
             :label="currentNode.targetLabel"
             :id="currentNode.targetId"
+            :node="currentNode"
           >
             {{ currentNode.targetLabel }}
-          </slot>
+          </PinpointSlot>
         </p>
+
+        <FigureList
+          :figures="currentNode.figures"
+          :node="currentNode"
+        />
       </div>
     </div>
     <div class="pinpoint-couplet-children-container">
@@ -36,35 +55,29 @@
         v-for="node in nodes"
         :node="node"
         :key="node.id"
-      >
-        <template #target="{ id, label }">
-          <slot
-            name="target"
-            :id="id"
-            :label="label"
-          />
-        </template>
-
-        <template #button-next-label>
-          <slot name="button-next-label" />
-        </template>
-      </Node>
+      />
     </div>
   </div>
 </template>
 
-<script setup>
-import { inject, watch, ref, computed } from 'vue'
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { Node as NodeType } from '@/types'
+import { useStore } from '@/composables'
+import { isDisplayableLabel } from '@/utils'
 import Node from './Node.vue'
+import PinpointSlot from './PinpointSlot'
+import FigureList from './Figure/FigureList.vue'
 
-const store = inject('store')
+const store = useStore()
 
 const currentNode = computed(() => store.state.currentNode)
-const nodes = computed(() => {
-  const ids = store.state.currentNode.children
 
-  return ids.map((id) => store.state.nodes[id])
-})
+const nodes = computed(() =>
+  (currentNode.value?.children ?? [])
+    .map((id) => store.state.nodes[id])
+    .filter((node): node is NodeType => Boolean(node))
+)
 </script>
 
 <style>

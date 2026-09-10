@@ -1,7 +1,7 @@
 {
   "name": "@sfgrp/pinpoint",
   "private": false,
-  "version": "0.0.12",
+  "version": "0.1.0",
   "files": [
     "dist"
   ],
@@ -10,10 +10,13 @@
   "module": "./dist/pinpoint.js",
   "exports": {
     ".": {
+      "types": "./dist/pinpoint.d.ts",
       "import": "./dist/pinpoint.js",
       "require": "./dist/pinpoint.umd.cjs"
     },
-    "./dist/pinpoint.css": "./dist/pinpoint.css"
+    "./dist/pinpoint.css": "./dist/pinpoint.css",
+    "./style.css": "./dist/pinpoint.css",
+    "./package.json": "./package.json"
   },
   "publishConfig": {
     "access": "public"
@@ -32,22 +35,31 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:lib": "vite build --mode lib",
+    "build:lib": "vue-tsc --noEmit -p tsconfig.app.json && vite build --mode lib",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json",
     "preview": "vite preview",
-    "test": "vitest"
-  },
-  "dependencies": {
-    "vue": "^3.5.35"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run test && npm run build:lib"
   },
   "devDependencies": {
-    "@testing-library/user-event": "^14.6.1",
+    "@testing-library/user-event": "^14.6.7",
     "@testing-library/vue": "^8.1.0",
-    "@vitejs/plugin-vue": "^6.0.7",
-    "jsdom": "^29.1.1",
-    "msw": "^2.14.6",
+    "@vitejs/plugin-vue": "^6.0.8",
+    "jsdom": "^30.0.1",
+    "msw": "^2.15.0",
     "typescript": "~6.0.3",
-    "vite": "^8.0.16",
-    "vitest": "^4.1.8",
-    "vue-tsc": "^3.3.3"
+    "vite": "^8.3.0",
+    "vite-plugin-dts": "^5.1.0",
+    "vitest": "^5.0.0",
+    "vue": "^3.5.42",
+    "vue-tsc": "^3.3.11"
+  },
+  "types": "./dist/pinpoint.d.ts",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "peerDependencies": {
+    "vue": "^3.5.0"
   }
 }

@@ -1,30 +1,46 @@
 <template>
-  <ul v-if="nodes?.length">
+  <ul
+    v-if="nodes?.length"
+    class="pinpoint-previous-list"
+  >
     <li>
       <span
         class="pinpoint-previous-list-item"
-        @click="() => store.setCurrentNode(nodes[0].parentId)"
-        >[{{ getCoupletNumber(nodes[0].coupletNumber) }}]
-        {{ nodes[0].text }}</span
+        role="button"
+        tabindex="0"
+        @click="onSelect"
+        @keydown.enter.prevent="onSelect"
+        @keydown.space.prevent="onSelect"
       >
+        [{{ store.getCoupletNumberFor(nodes[0]) }}]
+        <LeadText :node="nodes[0]" />
+      </span>
       <PreviousList :nodes="nodes.slice(1)" />
     </li>
   </ul>
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
 import type { Node } from '@/types'
 import PreviousList from './PreviousList.vue'
-import { getCoupletNumber } from '@/utils'
+import LeadText from './LeadText.vue'
+import { useStore } from '@/composables'
 
 type Props = {
   nodes: Node[]
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
-const store = inject('store')
+const store = useStore()
+
+function onSelect() {
+  const parentId = props.nodes[0]?.parentId
+
+  if (parentId !== null && parentId !== undefined) {
+    store.setCurrentNode(parentId)
+  }
+}
 </script>
 
 <style>

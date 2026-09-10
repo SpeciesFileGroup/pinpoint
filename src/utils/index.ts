@@ -1,2 +1,2 @@
-export * from './getCoupletNumber'
+export * from './isDisplayableLabel'
 export * from './makeRequest'

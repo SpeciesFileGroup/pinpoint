@@ -1,8 +1,9 @@
 export type Metadata = {
-  server: string
-  version: string
-  title: string
+  server: string | null
+  version: string | null
+  title: string | null
   originCitation: string | null
-  attribution: string | null
+  attribution: Record<string, any> | null
   taxonomicScope: string | null
+  source: unknown
 }
