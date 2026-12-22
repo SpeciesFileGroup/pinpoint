@@ -11,7 +11,7 @@ export const restHandlers = [
 
 const server = setupServer(...restHandlers)
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 
 afterAll(() => server.close())
 
